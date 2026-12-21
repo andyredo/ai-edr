@@ -1,0 +1,13 @@
+title: Run Key Persistence from User-Writable Path
+id: c302a9f9-fce6-5500-9300-de4e3f252cf5
+status: stable
+description: Value written to a Run/RunOnce key; flagged when the process is a script host or shell.
+level: medium
+tags: [attack.persistence, attack.t1547.001]
+logsource: {category: registry_set, product: windows}
+detection:
+  key:
+    TargetObject|contains: ['\CurrentVersion\Run\', '\CurrentVersion\RunOnce\']
+  writer:
+    Image|endswith: ['\powershell.exe', '\pwsh.exe', '\cmd.exe', '\wscript.exe', '\cscript.exe', '\mshta.exe', '\reg.exe']
+  condition: key and writer

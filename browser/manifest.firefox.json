@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Sentinel Browser Sensor",
+  "short_name": "Sentinel",
+  "version": "0.1.0",
+  "description": "Reports navigation, downloads and extension inventory to the local Sentinel EDR agent. No remote servers.",
+  "browser_specific_settings": {
+    "gecko": { "id": "sentinel-browser@sentinel.local", "strict_min_version": "115.0" }
+  },
+  "permissions": ["webNavigation", "downloads", "management", "nativeMessaging", "storage", "alarms"],
+  "background": { "scripts": ["background.js"], "type": "module" },
+  "incognito": "not_allowed",
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  }
+}

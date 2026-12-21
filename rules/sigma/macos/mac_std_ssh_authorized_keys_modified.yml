@@ -1,0 +1,11 @@
+title: SSH authorized_keys Created or Modified
+id: 63e61bed-f70d-5519-8dc0-14500fee78d0
+status: experimental
+description: "Standard mode: the persistence scanner saw a change to an authorized_keys file (no process attribution)."
+level: medium
+tags: [attack.persistence, attack.t1098.004]
+logsource: {category: file_event, product: macos}
+detection:
+  keys:
+    TargetFilename|endswith: '/.ssh/authorized_keys'
+  condition: keys

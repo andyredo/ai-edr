@@ -1,0 +1,27 @@
+{
+  "type": "object",
+  "properties": {
+    "enabled": {
+      "title": "Enable telemetry",
+      "description": "Master switch. When false the extension sends nothing to the agent.",
+      "type": "boolean",
+      "default": true
+    },
+    "url_mode": {
+      "title": "URL privacy mode",
+      "description": "full: send complete URLs. domain: strip path, query and fragment (scheme + host only). hash: send a salted SHA-256 of the full URL; the host name is still sent in browser.domain.",
+      "type": "string",
+      "enum": ["full", "domain", "hash"],
+      "default": "domain"
+    },
+    "hash_salt": {
+      "title": "Salt for url_mode=hash",
+      "description": "Optional fixed salt prepended before hashing so hashes cannot be matched against public URL lists.",
+      "type": "string"
+    },
+    "report_navigation": { "title": "Report navigation", "type": "boolean", "default": true },
+    "report_downloads": { "title": "Report downloads", "type": "boolean", "default": true },
+    "report_extensions": { "title": "Report extension inventory and changes", "type": "boolean", "default": true }
+  },
+  "additionalProperties": false
+}

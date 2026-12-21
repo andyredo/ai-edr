@@ -1,0 +1,12 @@
+title: Screen Recording Granted to Unsigned or Ad Hoc Signed Client
+id: 9c265f9c-26c6-5c91-abbb-28d8787c54b5
+status: experimental
+description: "Standard mode: TCC.db scanner reports a Screen Recording grant whose client has no valid (or only an ad hoc) code signature."
+level: high
+tags: [attack.collection, attack.t1113]
+logsource: {category: registry_set, product: macos}
+detection:
+  tcc:
+    TargetObject|startswith: 'TCC/kTCCServiceScreenCapture'
+    registry.data|contains: 'signed=false'
+  condition: tcc

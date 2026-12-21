@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Sentinel EDR agent LaunchDaemon. Install to /Library/LaunchDaemons/
+  (root:wheel 0644), binary to /Library/Application Support/Sentinel/sentinel,
+  then: sudo launchctl bootstrap system /Library/LaunchDaemons/com.sentinel.agent.plist
+  Without the Endpoint Security entitlement the agent runs its polling
+  fallback sensors; Full Disk Access for the binary (via an MDM PPPC
+  profile) is still required to read other users' files.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.sentinel.agent</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Library/Application Support/Sentinel/sentinel</string>
+    <string>run</string>
+    <string>--config</string>
+    <string>/Library/Application Support/Sentinel/config.json</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>10</integer>
+  <key>ProcessType</key>
+  <string>Standard</string>
+  <key>LowPriorityIO</key>
+  <true/>
+  <key>Umask</key>
+  <integer>63</integer>
+  <!-- Silent: the agent writes its own size-capped log under /Library/Logs/Sentinel. -->
+  <key>StandardOutPath</key>
+  <string>/dev/null</string>
+  <key>StandardErrorPath</key>
+  <string>/dev/null</string>
+  <key>ExitTimeOut</key>
+  <integer>20</integer>
+</dict>
+</plist>

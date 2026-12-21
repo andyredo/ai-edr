@@ -1,0 +1,16 @@
+title: Accessibility, Input Monitoring or Full Disk Access Granted to Unsigned Client
+id: 89e563c7-e7f5-54a6-97db-d85761911f7a
+status: experimental
+description: "Standard mode: TCC.db scanner reports a powerful grant (Accessibility, Full Disk Access, Input Monitoring) for an unsigned or ad hoc signed client."
+level: high
+tags: [attack.privilege_escalation, attack.defense_evasion, attack.t1548, attack.t1056.001]
+logsource: {category: registry_set, product: macos}
+detection:
+  tcc:
+    TargetObject|startswith:
+      - 'TCC/kTCCServiceAccessibility'
+      - 'TCC/kTCCServiceSystemPolicyAllFiles'
+      - 'TCC/kTCCServiceListenEvent'
+      - 'TCC/kTCCServicePostEvent'
+    registry.data|contains: 'signed=false'
+  condition: tcc

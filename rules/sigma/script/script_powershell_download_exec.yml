@@ -1,0 +1,13 @@
+title: PowerShell ScriptBlock Download and Execute
+id: 44ca0a2e-b5dc-50b9-ada0-4eb362bfab97
+status: stable
+description: ScriptBlock combining a network download with Invoke-Expression.
+level: high
+tags: [attack.execution, attack.t1059.001, attack.t1105]
+logsource: {category: script, product: windows}
+detection:
+  fetch:
+    ScriptBlockText|contains: ['Net.WebClient', 'DownloadString', 'DownloadData', 'Invoke-WebRequest', 'Invoke-RestMethod']
+  exec:
+    ScriptBlockText|contains: ['IEX', 'Invoke-Expression']
+  condition: fetch and exec

@@ -1,0 +1,13 @@
+title: Quarantine Attribute Removal (xattr)
+id: 837085eb-3233-54c6-8bb4-b7f17ff61824
+status: stable
+description: com.apple.quarantine stripped from a downloaded file to bypass Gatekeeper prompts.
+level: medium
+tags: [attack.defense_evasion, attack.t1553.001]
+logsource: {category: process_creation, product: macos}
+detection:
+  img:
+    Image|endswith: '/xattr'
+  arg:
+    CommandLine|contains: ['com.apple.quarantine', ' -cr ', ' -c ']
+  condition: img and arg

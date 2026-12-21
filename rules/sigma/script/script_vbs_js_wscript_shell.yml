@@ -1,0 +1,13 @@
+title: WSH Script Spawning Shell or Downloading Payload
+id: 4f9ea6f2-20ff-5149-a47e-aa7862d305e4
+status: experimental
+description: VBScript/JScript content using WScript.Shell Run/Exec combined with XMLHTTP or ADODB.Stream.
+level: medium
+tags: [attack.execution, attack.t1059.005, attack.t1059.007]
+logsource: {category: script, product: windows}
+detection:
+  shell:
+    ScriptBlockText|contains: ['WScript.Shell', 'Shell.Application']
+  net:
+    ScriptBlockText|contains: ['MSXML2.XMLHTTP', 'WinHttp.WinHttpRequest', 'ADODB.Stream']
+  condition: shell and net

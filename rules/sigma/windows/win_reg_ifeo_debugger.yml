@@ -1,0 +1,11 @@
+title: Image File Execution Options Debugger Set
+id: c4c01f61-060e-5c5e-a31a-e9318a7a4983
+status: stable
+description: IFEO Debugger value set, used for persistence or to hijack accessibility binaries.
+level: high
+tags: [attack.persistence, attack.privilege_escalation, attack.t1546.012]
+logsource: {category: registry_set, product: windows}
+detection:
+  key:
+    TargetObject|contains|all: ['Image File Execution Options', 'Debugger']
+  condition: key

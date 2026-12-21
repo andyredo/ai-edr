@@ -1,0 +1,13 @@
+title: Service ImagePath Pointing to Temp or User Profile
+id: ab2595b9-34ec-53a6-b1cb-f3c2a190e86e
+status: experimental
+description: New or modified service whose ImagePath is in a user-writable directory.
+level: high
+tags: [attack.persistence, attack.t1543.003]
+logsource: {category: registry_set, product: windows}
+detection:
+  key:
+    TargetObject|contains|all: ['\Services\', 'ImagePath']
+  path:
+    registry.data|contains: ['\Temp\', '\AppData\', '\Users\Public\', '\ProgramData\']
+  condition: key and path

@@ -1,0 +1,55 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  agent:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults: { run: { working-directory: agent } }
+    steps:
+      - name: checkout (sha256 repository; actions/checkout cannot fetch sha256 objects)
+        shell: bash
+        working-directory: .
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          git fetch -q --depth=1 origin "${{ github.ref }}"
+          git checkout -q FETCH_HEAD
+      - name: rust toolchain (pinned by agent/rust-toolchain.toml)
+        run: rustup show active-toolchain || rustup toolchain install
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+      - run: cargo build --release
+  server:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: server } }
+    steps:
+      - name: checkout (sha256 repository; actions/checkout cannot fetch sha256 objects)
+        shell: bash
+        working-directory: .
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          git fetch -q --depth=1 origin "${{ github.ref }}"
+          git checkout -q FETCH_HEAD
+      - uses: actions/setup-go@v5
+        with: { go-version: '1.24' }
+      - run: go vet ./...
+      - run: go test -race ./...
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout (sha256 repository; actions/checkout cannot fetch sha256 objects)
+        shell: bash
+        working-directory: .
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          git fetch -q --depth=1 origin "${{ github.ref }}"
+          git checkout -q FETCH_HEAD
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install pyyaml yara-python
+      - run: python rules/tools/validate.py

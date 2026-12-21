@@ -1,0 +1,10 @@
+{
+  "ExtensionInstallForcelist": [
+    "EXTENSION_ID;https://updates.example.com/sentinel/edge-updates.xml"
+  ],
+  "3rdparty": {
+    "extensions": {
+      "EXTENSION_ID": { "enabled": true, "url_mode": "domain" }
+    }
+  }
+}

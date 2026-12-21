@@ -1,0 +1,13 @@
+title: /etc/shadow Access by Credential Harvesting Tools
+id: 17c079c0-55ff-5c5d-8ece-6636437024a2
+status: experimental
+description: Command line reading /etc/shadow with tools other than standard authentication utilities.
+level: high
+tags: [attack.credential_access, attack.t1003.008]
+logsource: {category: process_creation, product: linux}
+detection:
+  shadow:
+    CommandLine|contains: '/etc/shadow'
+  tool:
+    Image|endswith: ['/cat', '/cp', '/base64', '/python3', '/python', '/perl', '/curl', '/scp', '/tar', '/xxd', '/head', '/tail', '/grep']
+  condition: shadow and tool

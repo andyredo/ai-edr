@@ -1,0 +1,13 @@
+title: TCC Database Modification via sqlite3
+id: a08c182c-a97e-5754-a460-b2f5338e0aa3
+status: experimental
+description: Direct manipulation of the TCC privacy database to grant permissions.
+level: high
+tags: [attack.defense_evasion, attack.privilege_escalation, attack.t1548]
+logsource: {category: process_creation, product: macos}
+detection:
+  img:
+    Image|endswith: '/sqlite3'
+  db:
+    CommandLine|contains: 'TCC.db'
+  condition: img and db

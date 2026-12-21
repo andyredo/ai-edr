@@ -1,0 +1,14 @@
+title: Systemd Unit Created by Process Running from Temp
+id: b59da0b7-d969-5107-9377-de437fa0d569
+status: experimental
+description: A unit file is dropped into a systemd directory by a process executing from a temp location.
+level: high
+tags: [attack.persistence, attack.t1543.002]
+logsource: {category: file_event, product: linux}
+detection:
+  unit:
+    TargetFilename|startswith: ['/etc/systemd/system/', '/usr/lib/systemd/system/', '/lib/systemd/system/']
+    TargetFilename|endswith: ['.service', '.timer']
+  tmp:
+    Image|startswith: ['/tmp/', '/dev/shm/', '/var/tmp/']
+  condition: unit and tmp

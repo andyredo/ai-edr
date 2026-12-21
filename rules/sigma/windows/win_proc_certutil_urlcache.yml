@@ -1,0 +1,15 @@
+title: Certutil Download or Decode Abuse
+id: a6d2bab6-ed02-5532-935f-2bf4979d2140
+status: stable
+description: certutil used to download files or decode Base64 payloads.
+level: high
+tags: [attack.command_and_control, attack.t1105, attack.defense_evasion, attack.t1140]
+logsource: {category: process_creation, product: windows}
+detection:
+  img:
+    Image|endswith: '\certutil.exe'
+  url:
+    CommandLine|contains|all: ['urlcache', 'http']
+  dec:
+    CommandLine|contains: ['-decode', '/decode', '-urlcache -split -f', 'verifyctl']
+  condition: img and (url or dec)

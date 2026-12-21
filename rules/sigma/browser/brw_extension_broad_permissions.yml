@@ -1,0 +1,13 @@
+title: Browser Extension Installed with Broad or Dangerous Permissions
+id: b4dca4a9-1b83-5fb4-9f36-e8260117b4cb
+status: stable
+description: Extension requesting all-sites host access, debugger, nativeMessaging, or webRequest blocking.
+level: medium
+tags: [attack.persistence, attack.t1176, attack.collection, attack.t1185]
+logsource: {category: browser}
+detection:
+  install:
+    activity: extension_install
+  perms:
+    browser.permissions: ['<all_urls>', 'debugger', 'nativeMessaging', 'webRequestBlocking', 'cookies', '*://*/*']
+  condition: install and perms

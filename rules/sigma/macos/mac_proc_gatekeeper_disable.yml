@@ -1,0 +1,13 @@
+title: Gatekeeper Disabled via spctl
+id: 295828c6-16a4-5b7c-9874-a46d47f35c8a
+status: stable
+description: spctl used to disable Gatekeeper assessments globally.
+level: high
+tags: [attack.defense_evasion, attack.t1553.001]
+logsource: {category: process_creation, product: macos}
+detection:
+  img:
+    Image|endswith: '/spctl'
+  arg:
+    CommandLine|contains: ['--master-disable', '--global-disable']
+  condition: img and arg

@@ -1,0 +1,13 @@
+title: Script Interpreter Spawned from Browser Process
+id: 5953b2f3-705c-53ff-a058-2b3be5a10140
+status: stable
+description: A browser launching a shell or script host, indicating exploitation or a click-fix style social engineering lure.
+level: high
+tags: [attack.execution, attack.t1059, attack.t1203]
+logsource: {category: process_creation}
+detection:
+  parent:
+    ParentImage|endswith: ['\chrome.exe', '\msedge.exe', '\firefox.exe', '/chrome', '/firefox', '/Google Chrome', '/Microsoft Edge', '/Safari', '/chromium']
+  child:
+    Image|endswith: ['\powershell.exe', '\pwsh.exe', '\cmd.exe', '\wscript.exe', '\mshta.exe', '/bash', '/sh', '/zsh', '/osascript', '/python3']
+  condition: parent and child

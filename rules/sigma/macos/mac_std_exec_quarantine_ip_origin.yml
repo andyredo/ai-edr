@@ -1,0 +1,11 @@
+title: Execution of a File Downloaded From a Bare IP URL
+id: 37296d50-8f8b-567b-a087-e64210ea1bae
+status: experimental
+description: "Supplemental browser_activity/execute event: a process was launched from a file whose com.apple.quarantine record points at an IP literal URL (LSQuarantine origin)."
+level: high
+tags: [attack.execution, attack.t1204.002, attack.command_and_control, attack.t1105]
+logsource: {category: browser, product: macos}
+detection:
+  origin:
+    browser.url|re: '^https?://([0-9]{1,3}\.){3}[0-9]{1,3}(:[0-9]+)?/'
+  condition: origin

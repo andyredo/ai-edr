@@ -1,0 +1,36 @@
+[package]
+name = "sentinel"
+description = "Sentinel endpoint agent binary (service/daemon, no UI)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "sentinel"
+path = "src/main.rs"
+
+[dependencies]
+edr-core.workspace = true
+anyhow.workspace = true
+log.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+crossbeam-channel.workspace = true
+ed25519-dalek.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+sensor-linux.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+sensor-macos.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+sensor-windows.workspace = true
+windows-service = "0.7"

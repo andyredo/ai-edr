@@ -1,0 +1,14 @@
+title: Regsvr32 Remote Scriptlet Execution (Squiblydoo)
+id: d6ba0f44-a002-5d04-85a0-fa75b028179a
+status: stable
+description: regsvr32 loading a scriptlet from a URL via /i:http and scrobj.dll.
+level: high
+tags: [attack.defense_evasion, attack.t1218.010]
+logsource: {category: process_creation, product: windows}
+detection:
+  img:
+    Image|endswith: '\regsvr32.exe'
+  arg:
+    CommandLine|contains: ['/i:http', '-i:http', 'scrobj.dll']
+  condition: img and arg
+response: {action: kill_process, min_mode: prevent}

@@ -1,0 +1,13 @@
+title: Extension Requesting Native Messaging
+id: 95b81127-9d9d-55d1-983c-1ae14e6ede46
+status: experimental
+description: Extension with nativeMessaging permission installed, which can bridge the browser to local executables.
+level: low
+tags: [attack.persistence, attack.t1176]
+logsource: {category: browser}
+detection:
+  install:
+    activity: extension_install
+  perm:
+    browser.permissions: 'nativeMessaging'
+  condition: install and perm

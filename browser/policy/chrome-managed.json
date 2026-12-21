@@ -1,0 +1,16 @@
+{
+  "ExtensionInstallForcelist": [
+    "EXTENSION_ID;https://updates.example.com/sentinel/chrome-updates.xml"
+  ],
+  "3rdparty": {
+    "extensions": {
+      "EXTENSION_ID": {
+        "enabled": true,
+        "url_mode": "domain",
+        "report_navigation": true,
+        "report_downloads": true,
+        "report_extensions": true
+      }
+    }
+  }
+}

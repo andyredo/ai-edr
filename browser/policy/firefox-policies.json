@@ -1,0 +1,19 @@
+{
+  "policies": {
+    "ExtensionSettings": {
+      "sentinel-browser@sentinel.local": {
+        "installation_mode": "force_installed",
+        "install_url": "https://updates.example.com/sentinel/sentinel-browser.xpi",
+        "private_browsing": false
+      }
+    },
+    "3rdparty": {
+      "Extensions": {
+        "sentinel-browser@sentinel.local": {
+          "enabled": true,
+          "url_mode": "domain"
+        }
+      }
+    }
+  }
+}

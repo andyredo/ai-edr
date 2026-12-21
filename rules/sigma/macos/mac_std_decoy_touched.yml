@@ -1,0 +1,18 @@
+title: Ransomware Decoy File Modified, Renamed or Deleted
+id: 89c7c24a-f94a-5f76-957a-f3de025cb91e
+status: experimental
+description: "Standard mode: a hidden decoy planted by Sentinel in Documents or Desktop changed. No legitimate workflow touches these files."
+level: critical
+tags: [attack.impact, attack.t1486]
+logsource: {category: file_event, product: macos}
+detection:
+  decoy:
+    TargetFilename|endswith:
+      - '/!_Q3_Financial_Records.xlsx'
+      - '/!_Passwords_Backup.docx'
+      - '/!_Customer_List.csv'
+    TargetFilename|contains: ['/Documents/', '/Desktop/']
+  condition: decoy
+response:
+  action: kill_process
+  min_mode: prevent

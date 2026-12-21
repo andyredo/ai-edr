@@ -1,0 +1,13 @@
+title: Remote Script Piped to Shell (curl or wget)
+id: 707b910a-583e-55dd-b338-12a246ef440f
+status: stable
+description: curl or wget output piped directly into a shell interpreter.
+level: medium
+tags: [attack.execution, attack.t1059.004, attack.command_and_control, attack.t1105]
+logsource: {category: process_creation, product: linux}
+detection:
+  fetch:
+    CommandLine|contains: ['curl ', 'wget ']
+  pipe:
+    CommandLine|re: '\|\s*(sudo\s+)?(ba|z|da|k)?sh(\s|$)'
+  condition: fetch and pipe

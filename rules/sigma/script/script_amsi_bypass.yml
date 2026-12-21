@@ -1,0 +1,12 @@
+title: AMSI Bypass Strings in PowerShell ScriptBlock
+id: 5140f2cd-d318-5acc-a2a8-a54bdd397a6e
+status: stable
+description: ScriptBlock content referencing AMSI internals commonly patched to disable scanning.
+level: high
+tags: [attack.defense_evasion, attack.t1562.001]
+logsource: {category: script, product: windows}
+detection:
+  sel:
+    ScriptBlockText|contains: ['amsiInitFailed', 'AmsiScanBuffer', 'amsiContext', 'System.Management.Automation.AmsiUtils', 'amsi.dll']
+  condition: sel
+response: {action: kill_process, min_mode: prevent}

@@ -1,0 +1,13 @@
+title: LD_PRELOAD or ld.so.preload Abuse
+id: f0debaaa-238f-5994-a43d-8c1ac64812f1
+status: experimental
+description: Command line setting LD_PRELOAD to a temp library or modifying /etc/ld.so.preload.
+level: high
+tags: [attack.defense_evasion, attack.persistence, attack.t1574.006]
+logsource: {category: process_creation, product: linux}
+detection:
+  env:
+    CommandLine|contains: ['LD_PRELOAD=/tmp/', 'LD_PRELOAD=/dev/shm/', 'LD_PRELOAD=/var/tmp/', 'LD_PRELOAD=./']
+  file:
+    CommandLine|contains: '/etc/ld.so.preload'
+  condition: env or file
