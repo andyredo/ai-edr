@@ -70,9 +70,9 @@ Source: `src/standard/{mod,procs,fsev,scan}.rs`, parsers in `src/parse.rs` (port
 
 **Process (`procs.rs`).** One thread loops on `kevent` (250 ms timeout) with `EVFILT_PROC` (`NOTE_EXEC|NOTE_EXIT|NOTE_FORK`) registered for every pid discovered, and diffs `proc_listallpids` at most every 250 ms. The first pass is a silent baseline. A new pid is snapshotted (`proc_pidinfo PROC_PIDTBSDINFO` for ppid, uid, start time; `proc_pidpath`; `sysctl KERN_PROCARGS2` for argv; cwd) and emitted as `process_activity` launch with `process.script` for interpreters. `NOTE_EXEC` on a known pid re-snapshots and emits a second launch for the new image. A pid forked and only then exec'd can be reported once with the parent's image before the exec event; posix_spawn launches (most of macOS) do not have this window.
 
-**Accounting (`run_acct_loop`).** Runs `accton /var/account/acct` at start (root) and tails the file once a second without replaying history. Records are written when the process exits and hold command name (10 chars), uid and start time but **no pid and no arguments**. A record is dropped if polling already reported the same (name, uid, start second); otherwise a launch is emitted with `pid` 0, empty path and `cmd_line` `"[acct] <comm>"`, the `btime` as event time: this is the "best effort" marker for rules. Fork-only records (`AFORK`) are skipped. Accounting is global state: if another tool turns it off, the thread keeps tailing a silent file. Record layout (48 bytes with 64-bit `time_t`, or 40 bytes) is auto-detected and has not been verified on hardware.
+**Accounting (`run_acct_loop`).** Runs `accton /var/account/acct` at start (root) and tails the file once a second without replaying history. Records are written when the process exits and hold command name (10 chars), uid and start time but **no pid and no arguments**. A record is dropped if polling already reported the same (name, uid, start second); otherwise a launch is emitted with `pid` 0, empty path and `cmd_line` `"[acct] <comm>"`, the `btime` as event time: this is the "best effort" marker for rules. Fork-only records (`AFORK`) are skipped. Accounting is global state: if another tool turns it off, the thread keeps tailing a silent file. Records are 40 bytes (`struct acct` in `sys/acct.h`, 32-bit `ac_btime`).
 
-**Network.** Every 2 s each process's fd table is read (`PROC_PIDLISTFDS`), socket fds are decoded with `PROC_PIDFDSOCKETINFO` into `network_activity` connect for new established TCP connections to non-loopback addresses. Cost is proportional to the number of processes times open fds; budget about 1 to 3 % of one core on a busy laptop. The struct offsets used for `socket_fdinfo` are hand derived from `sys/proc_info.h` and **unverified**. The loop pauses while the Network Extension is connected.
+**Network.** Every 2 s each process's fd table is read (`PROC_PIDLISTFDS`), socket fds are decoded with `PROC_PIDFDSOCKETINFO` into `network_activity` connect for new established TCP connections to non-loopback addresses. Cost is proportional to the number of processes times open fds; budget about 1 to 3 % of one core on a busy laptop. The struct offsets used for `socket_fdinfo` match `sys/proc_info.h` and are checked by a live unit test on macOS. The loop pauses while the Network Extension is connected.
 
 **Files (`fsev.rs`).** FSEvents (`kFSEventStreamCreateFlagFileEvents|NoDefer`, latency 1 s, delivered on a private dispatch queue) on `/Users`, `/Applications`, `/Library/LaunchAgents`, `/Library/LaunchDaemons`, `/Library/Security/SecurityAgentPlugins`, `/private/tmp`, `/private/var/tmp`, `/private/etc/periodic`, `/private/var/at/tabs`. Paths pass `filter::file_interesting`; events have no `process`. Persistence paths wake the scanners immediately (debounced to 10 s).
 
@@ -101,7 +101,7 @@ TCC.db, BTM and other users' homes need Full Disk Access; without it the scanner
 
 **Installation.** Same LaunchDaemon and profile as full mode; `deploy/macos/sentinel-pppc.mobileconfig` grants Full Disk Access to the daemon. No entitlement or provisioning profile is needed for the daemon itself, but sign it with a Developer ID (hardened runtime) and notarize so that the PPPC code requirement is stable.
 
-**Config knobs** (`MacSensorConfig`): `mode`, `decoys`, `netext_socket` (default `/var/run/sentinel/netext.sock`, `None` disables the hub), `state_dir`, plus the existing `script_capture`, `excerpt_bytes`, `prevent`.
+**Config knobs** (`MacSensorConfig`): `mode`, `decoys` (agent config file: `"macos": {"decoys": false}` turns planting off), `netext_socket` (default `/var/run/sentinel/netext.sock`, `None` disables the hub), `state_dir`, plus the existing `script_capture`, `excerpt_bytes`, `prevent`.
 
 ### Network Extension hub (both modes)
 
@@ -165,9 +165,9 @@ cargo check -p sensor-macos --target aarch64-apple-darwin    # type check from L
 
 ## Validation checklist (requires a Mac with the entitlement or a SIP-disabled VM)
 
-The ES layout declarations were written from the SDK headers without a Mac and have never run. Before trusting them:
+The ES layouts in `ffi.rs` are asserted at compile time against offsets from the macOS 27.3 SDK (arm64), but the ES client has never run. Before trusting it:
 
-1. Compare `ffi.rs` against `EndpointSecurity/ESMessage.h` / `ESTypes.h` of the SDK in use: field order of `es_process_t` and `es_message_t`, event type numbers (`ES_EVENT_TYPE_*`), `es_new_client_result_t` values. Add `const _: () = assert!(size_of::<es_process_t>() == N)` with N taken from a C `printf(sizeof)` on the same SDK.
+1. When declaring more ES fields, extend the compile-time checks at the end of `ffi.rs` with offsets from a C `printf(offsetof)` on the SDK in use.
 2. Run the sensor as root with Full Disk Access, execute `/bin/echo hi`, check one launch event with correct pid, ppid, path, argv, start time.
 3. Verify `cwd_of` (`PROC_PIDVNODEPATHINFO` layout: cdir path at offset 152) with a relative script path.
 4. In prevent mode, block a test cdhash and confirm `exec` fails with a permission error and a `response_action` event appears; confirm ALLOW under CPU saturation (no ES client kill in `log stream --predicate 'subsystem == "com.apple.endpointsecurity"'`).
@@ -177,7 +177,7 @@ The ES layout declarations were written from the SDK headers without a Mac and h
 
 6. Run as root with Full Disk Access and no ES entitlement: the log shows the fallback warning and a `sentinel.agent.mode` finding says `standard`.
 7. `PROC_PIDFDSOCKETINFO` offsets: open a TCP connection with `nc example.com 80` and confirm one `network_activity` with the right remote ip/port. If not, dump the buffer and fix `parse::parse_socket_fdinfo` (`SOI` 24; `soi_protocol` +156, `soi_family` +160, `soi_kind` +232, `in_sockinfo` at +240).
-8. Process accounting: `accton` succeeds, `/var/account/acct` grows, `ls` produces a record; check the layout autodetect and that `[acct]` launches are not duplicated for processes polling saw.
+8. Process accounting: `accton` succeeds, `/var/account/acct` grows, `ls` produces a record; check that `[acct]` launches are not duplicated for processes polling saw.
 9. `PROC_PIDFDVNODEPATHINFO` (path at offset 176 of the 1200 byte buffer) for decoy attribution: `touch`-style test with `python3 -c "open('!_Passwords_Backup.docx','a')"` inside Documents.
 10. `sfltool dumpbtm` output format varies by macOS version: compare `parse::parse_btm` against real output. Same for `profiles -C -o stdout-xml` and the `log stream` message texts for tccd, syspolicyd and XProtect.
 11. Quarantine: download a file in Safari, run it, confirm `process.download_origin` data and the `browser_activity` event.

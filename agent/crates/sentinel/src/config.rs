@@ -34,6 +34,7 @@ pub struct Config {
     /// Policy used until the server sends one (then cached in data_dir).
     pub policy: Policy,
     pub linux: LinuxOptions,
+    pub macos: MacOptions,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -49,6 +50,19 @@ pub struct LinuxOptions {
 impl Default for LinuxOptions {
     fn default() -> Self {
         LinuxOptions { force_poll: false, network: true, files: true, file_watch_paths: Vec::new() }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct MacOptions {
+    /// Standard mode: plant hidden ransomware decoy files in every user's Documents and Desktop.
+    pub decoys: bool,
+}
+
+impl Default for MacOptions {
+    fn default() -> Self {
+        MacOptions { decoys: true }
     }
 }
 
@@ -117,6 +131,7 @@ impl Default for Config {
             browser_socket: platform_path(paths::SOCKET),
             policy: Policy::default(),
             linux: LinuxOptions::default(),
+            macos: MacOptions::default(),
         }
     }
 }

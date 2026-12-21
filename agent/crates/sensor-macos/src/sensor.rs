@@ -56,7 +56,8 @@ pub struct MacSensorConfig {
 }
 
 /// Requested backend. `Auto` tries Endpoint Security and falls back to standard mode when the binary
-/// is not entitled (`ERR_NOT_ENTITLED`) or lacks Full Disk Access (`ERR_NOT_PERMITTED`).
+/// is not entitled (`ERR_NOT_ENTITLED`), lacks Full Disk Access (`ERR_NOT_PERMITTED`) or does not run
+/// as root (`ERR_NOT_PRIVILEGED`, checked first by macOS; development runs only).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum ModeRequest {
     #[default]
@@ -951,7 +952,10 @@ impl Sensor for MacSensor {
                 Err(e) => {
                     let code = e.downcast_ref::<EsClientError>().map(|c| c.code);
                     self.join_worker();
-                    let fallback = matches!(code, Some(ES_NEW_CLIENT_RESULT_ERR_NOT_ENTITLED) | Some(ES_NEW_CLIENT_RESULT_ERR_NOT_PERMITTED));
+                    let fallback = matches!(
+                        code,
+                        Some(ES_NEW_CLIENT_RESULT_ERR_NOT_ENTITLED | ES_NEW_CLIENT_RESULT_ERR_NOT_PERMITTED | ES_NEW_CLIENT_RESULT_ERR_NOT_PRIVILEGED)
+                    );
                     if self.cfg.mode == ModeRequest::EndpointSecurity || !fallback {
                         self.hub_stop.store(true, Ordering::Relaxed);
                         return Err(e);

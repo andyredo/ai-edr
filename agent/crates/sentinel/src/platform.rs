@@ -53,6 +53,7 @@ pub fn sensor(cfg: &Config, policy: &Policy) -> anyhow::Result<Box<dyn Sensor>> 
         // Endpoint Security when entitled, otherwise standard (polling +
         // FSEvents + process accounting) mode; reported via agent_status.
         mode: sensor_macos::ModeRequest::Auto,
+        decoys: cfg.macos.decoys,
         ..Default::default()
     };
     let s = sensor_macos::MacSensor::new(c);

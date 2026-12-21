@@ -260,6 +260,10 @@ fn scan_profiles(recs: &mut Vec<Rec>) {
 }
 
 fn scan_btm(recs: &mut Vec<Rec>) {
+    // Without root sfltool asks for an administrator password in a GUI dialog.
+    if unsafe { libc::geteuid() } != 0 {
+        return;
+    }
     if let Some((0, out, _)) = run("/usr/bin/sfltool", &["dumpbtm"], 30) {
         for it in parse_btm(&out) {
             let id = if it.identifier.is_empty() { it.executable.clone() } else { it.identifier.clone() };

@@ -19,7 +19,7 @@ use serde_json::json;
 
 use super::{Ctx, Snap};
 use crate::common::rfc3339_from_unix_ns;
-use crate::parse::{acct_plausible, detect_acct_layout, parse_acct, parse_procargs2, parse_socket_fdinfo, AcctLayout, AFORK, TSI_S_ESTABLISHED};
+use crate::parse::{acct_plausible, parse_acct, parse_procargs2, parse_socket_fdinfo, ACCT_RECORD_SIZE, AFORK, TSI_S_ESTABLISHED};
 use crate::sensor::cwd_of;
 
 const PROC_PIDFDVNODEPATHINFO: i32 = 2;
@@ -236,6 +236,10 @@ pub(super) fn run_proc_loop(ctx: Arc<Ctx>) {
 
 pub(super) fn run_acct_loop(ctx: Arc<Ctx>) {
     const PATH: &str = "/var/account/acct";
+    if unsafe { libc::geteuid() } != 0 {
+        log::warn!("sensor-macos: process accounting needs root; disabled");
+        return;
+    }
     let _ = std::fs::create_dir_all("/var/account");
     if !std::path::Path::new(PATH).exists() {
         let _ = std::fs::File::create(PATH);
@@ -248,11 +252,10 @@ pub(super) fn run_acct_loop(ctx: Arc<Ctx>) {
             return;
         }
     }
-    let mut pos = std::fs::metadata(PATH).map(|m| m.len()).unwrap_or(0);
-    let mut layout: Option<AcctLayout> = None;
+    // Start at the current end, on a record boundary: never replay history from before the agent started.
+    let sz = ACCT_RECORD_SIZE;
+    let mut pos = std::fs::metadata(PATH).map(|m| m.len()).unwrap_or(0) / sz as u64 * sz as u64;
     let mut carry: Vec<u8> = Vec::new();
-    let mut seen_boot_len = pos;
-    let _ = &mut seen_boot_len;
 
     while !ctx.stop.load(Ordering::Relaxed) {
         sleep_interruptible(&ctx, Duration::from_secs(1));
@@ -266,33 +269,15 @@ pub(super) fn run_acct_loop(ctx: Arc<Ctx>) {
             continue;
         }
         let Ok(mut f) = std::fs::File::open(PATH) else { continue };
-        if layout.is_none() {
-            // Detect the record layout from the start of the file (always on a record boundary).
-            let mut head = vec![0u8; 8 * 48];
-            if let Ok(n) = f.read(&mut head) {
-                layout = detect_acct_layout(&head[..n]);
-            }
-            if layout.is_none() {
-                pos = len; // cannot parse yet
-                continue;
-            }
-            // Never replay history that existed before the agent started.
-            if seen_boot_len > 0 {
-                let sz = layout.unwrap().size() as u64;
-                pos = pos.max(seen_boot_len / sz * sz);
-                seen_boot_len = 0;
-            }
-        }
         let _ = f.seek(SeekFrom::Start(pos));
         let want = (len - pos).min(4 * 1024 * 1024) as usize;
         let mut buf = vec![0u8; want];
         let Ok(n) = f.read(&mut buf) else { continue };
         pos += n as u64;
         carry.extend_from_slice(&buf[..n]);
-        let sz = layout.unwrap().size();
         let mut off = 0;
         while carry.len() - off >= sz {
-            if let Some(r) = parse_acct(&carry[off..off + sz], layout.unwrap()) {
+            if let Some(r) = parse_acct(&carry[off..off + sz]) {
                 off += sz;
                 if !acct_plausible(&r) || r.flag & AFORK != 0 {
                     continue;
@@ -403,4 +388,40 @@ pub(super) fn run_net_loop(ctx: Arc<Ctx>) {
 #[allow(unused)]
 fn _cstr(s: &str) -> CString {
     CString::new(s).unwrap()
+}
+
+/// The libproc buffers are read at hand-written offsets: check them against this live process.
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn live_socket_offsets() {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let c = std::net::TcpStream::connect(l.local_addr().unwrap()).unwrap();
+        let (_srv, _) = l.accept().unwrap();
+        let fd = std::os::fd::AsRawFd::as_raw_fd(&c);
+        let mut buf = vec![0u8; 1024];
+        let n = unsafe { libc::proc_pidfdinfo(std::process::id() as i32, fd, PROC_PIDFDSOCKETINFO, buf.as_mut_ptr() as *mut c_void, buf.len() as i32) };
+        assert!(n > 0);
+        let s = parse_socket_fdinfo(&buf[..n as usize]).unwrap();
+        assert_eq!(s.family, libc::AF_INET);
+        assert_eq!(s.state, TSI_S_ESTABLISHED);
+        assert_eq!((s.local_ip, s.local_port), (c.local_addr().unwrap().ip(), c.local_addr().unwrap().port()));
+        assert_eq!((s.remote_ip, s.remote_port), (l.local_addr().unwrap().ip(), l.local_addr().unwrap().port()));
+    }
+
+    #[test]
+    fn live_vnode_cwd_and_snapshot() {
+        let pid = std::process::id() as i32;
+        let exe = std::env::current_exe().unwrap().canonicalize().unwrap();
+        let _f = std::fs::File::open(&exe).unwrap();
+        let exe = exe.to_string_lossy().into_owned();
+        assert!(open_vnode_paths(pid).contains(&exe));
+        assert_eq!(cwd_of(pid).unwrap(), std::env::current_dir().unwrap().canonicalize().unwrap().to_string_lossy());
+        let s = snapshot(pid, &mut Vec::new()).unwrap();
+        assert_eq!((s.path, s.ppid), (exe, unsafe { libc::getppid() }));
+        assert_eq!(s.args, std::env::args().collect::<Vec<_>>());
+        assert!(list_pids().contains(&pid));
+    }
 }

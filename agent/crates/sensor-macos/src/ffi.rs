@@ -3,7 +3,8 @@
 //! touch are omitted, which is sound because we only ever receive `*const es_message_t` from ES and
 //! never allocate or copy these structs.
 //!
-//! Layouts follow `EndpointSecurity/ESMessage.h` and `ESTypes.h` (Xcode 14 SDK). Event structs
+//! Layouts follow `EndpointSecurity/ESMessage.h` and `ESTypes.h` and are checked at compile time
+//! against offsets taken from the macOS SDK (see the end of this file). Event structs
 //! whose layout is awkward (exec) are read through ES accessor functions instead of fields.
 #![allow(non_camel_case_types, non_upper_case_globals, dead_code)]
 
@@ -179,17 +180,25 @@ pub union es_events_t {
     pub mmap: std::mem::ManuallyDrop<es_event_mmap_t>,
 }
 
-/// `es_result_t`: result_type + union(auth result / flags). 8 bytes.
+/// `es_result_t`: result_type + union(auth result / flags / `uint8_t reserved[32]`). 36 bytes.
 #[repr(C)]
 #[derive(Copy, Clone)]
 pub struct es_result_t {
     pub result_type: u32,
-    pub result: u32,
+    /// `result[0]` is the auth result or flags; the rest is reserved.
+    pub result: [u32; 8],
+}
+
+/// `es_event_id_t`: opaque.
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct es_event_id_t {
+    pub reserved: [u8; 32],
 }
 
 #[repr(C)]
 pub union es_action_t {
-    pub auth: es_result_t,
+    pub auth: es_event_id_t,
     pub notify: es_result_t,
 }
 
@@ -285,3 +294,29 @@ extern "C" {
     pub fn mach_absolute_time() -> u64;
     pub fn mach_timebase_info(info: *mut mach_timebase_info_data_t) -> c_int;
 }
+
+/// Compile-time layout checks. The numbers were printed by a C program built against
+/// `EndpointSecurity/ESMessage.h` (macOS 27.3 SDK, arm64); a wrong field here would silently
+/// misread every message.
+#[cfg(target_pointer_width = "64")]
+const _: () = {
+    use std::mem::{offset_of, size_of};
+    macro_rules! at {
+        ($t:ty, $($f:ident = $o:expr),+ $(,)?) => { $(assert!(offset_of!($t, $f) == $o);)+ };
+    }
+    assert!(size_of::<es_file_t>() == 168);
+    at!(es_file_t, path = 0, path_truncated = 16, stat = 24);
+    assert!(size_of::<es_process_t>() >= 208);
+    at!(es_process_t, audit_token = 0, ppid = 32, codesigning_flags = 48, is_platform_binary = 52, is_es_client = 53, cdhash = 54);
+    at!(es_process_t, signing_id = 80, team_id = 96, executable = 112, tty = 120, start_time = 128);
+    at!(es_process_t, responsible_audit_token = 144, parent_audit_token = 176);
+    at!(es_new_path_t, dir = 0, filename = 8);
+    at!(es_event_create_t, destination_type = 0, destination = 8);
+    at!(es_event_close_t, modified = 0, target = 8);
+    at!(es_event_rename_t, source = 0, destination_type = 8, destination = 16);
+    at!(es_event_unlink_t, target = 0, parent_dir = 8);
+    at!(es_event_mmap_t, protection = 0, max_protection = 4, flags = 8, file_pos = 16, source = 24);
+    assert!(size_of::<es_action_t>() == 36);
+    at!(es_message_t, version = 0, time = 8, mach_time = 24, deadline = 32, process = 40, seq_num = 48);
+    at!(es_message_t, action_type = 56, action = 60, event_type = 96, event = 104);
+};

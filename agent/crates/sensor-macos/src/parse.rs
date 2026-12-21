@@ -44,27 +44,13 @@ pub struct AcctRecord {
     pub flag: u8,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AcctLayout {
-    /// `time_t ac_btime` (64-bit): 48-byte records (macOS arm64/x86_64 `struct acct`).
-    Wide,
-    /// 32-bit `ac_btime`: 40-byte records.
-    Narrow,
-}
-
-impl AcctLayout {
-    pub fn size(self) -> usize {
-        match self {
-            AcctLayout::Wide => 48,
-            AcctLayout::Narrow => 40,
-        }
-    }
-}
+/// `sizeof(struct acct)` in `sys/acct.h`: `ac_btime` is a `u_int32_t` on every macOS architecture.
+pub const ACCT_RECORD_SIZE: usize = 40;
 
 pub const AFORK: u8 = 0x01;
 
-pub fn parse_acct(rec: &[u8], layout: AcctLayout) -> Option<AcctRecord> {
-    if rec.len() < layout.size() {
+pub fn parse_acct(rec: &[u8]) -> Option<AcctRecord> {
+    if rec.len() < ACCT_RECORD_SIZE {
         return None;
     }
     let comm_end = rec[..10].iter().position(|b| *b == 0).unwrap_or(10);
@@ -72,32 +58,14 @@ pub fn parse_acct(rec: &[u8], layout: AcctLayout) -> Option<AcctRecord> {
     if comm.is_empty() || comm.chars().any(|c| c.is_control()) {
         return None;
     }
-    let (btime, uid_off, flag_off) = match layout {
-        AcctLayout::Wide => (i64::from_ne_bytes(rec[16..24].try_into().ok()?), 24, 40),
-        AcctLayout::Narrow => (u32::from_ne_bytes(rec[16..20].try_into().ok()?) as i64, 20, 36),
-    };
-    let uid = u32::from_ne_bytes(rec[uid_off..uid_off + 4].try_into().ok()?);
-    Some(AcctRecord { comm, uid, btime, flag: rec[flag_off] })
+    let btime = u32::from_ne_bytes(rec[16..20].try_into().ok()?) as i64;
+    let uid = u32::from_ne_bytes(rec[20..24].try_into().ok()?);
+    Some(AcctRecord { comm, uid, btime, flag: rec[36] })
 }
 
 /// Sanity: plausible start time (2005..2100) and uid.
 pub fn acct_plausible(r: &AcctRecord) -> bool {
     r.btime > 1_100_000_000 && r.btime < 4_100_000_000 && r.uid < 1_000_000
-}
-
-/// Pick the record layout whose leading records all look sane.
-pub fn detect_acct_layout(buf: &[u8]) -> Option<AcctLayout> {
-    for layout in [AcctLayout::Wide, AcctLayout::Narrow] {
-        let sz = layout.size();
-        if buf.len() < sz {
-            continue;
-        }
-        let n = (buf.len() / sz).min(8);
-        if (0..n).all(|k| parse_acct(&buf[k * sz..], layout).is_some_and(|r| acct_plausible(&r))) {
-            return Some(layout);
-        }
-    }
-    None
 }
 
 // ---------- quarantine ----------
@@ -317,7 +285,8 @@ pub struct TcpSock {
 
 pub const TSI_S_ESTABLISHED: i32 = 4;
 
-/// Offsets inside `struct socket_fdinfo` (proc_fileinfo 24 bytes + socket_info). See docs; unverified on hardware.
+/// Offsets inside `struct socket_fdinfo` (proc_fileinfo 24 bytes + socket_info), checked against
+/// `sys/proc_info.h` and by the live test in `standard/procs.rs`.
 pub fn parse_socket_fdinfo(b: &[u8]) -> Option<TcpSock> {
     const SOI: usize = 24;
     const MIN: usize = SOI + 240 + 88;
@@ -407,25 +376,27 @@ mod tests {
         assert!(parse_procargs2(&[1, 2]).is_none());
     }
 
-    fn acct_wide(comm: &str, uid: u32, bt: i64, flag: u8) -> Vec<u8> {
-        let mut r = vec![0u8; 48];
+    fn acct_rec(comm: &str, uid: u32, bt: u32, flag: u8) -> Vec<u8> {
+        let mut r = vec![0u8; ACCT_RECORD_SIZE];
         r[..comm.len()].copy_from_slice(comm.as_bytes());
-        r[16..24].copy_from_slice(&bt.to_ne_bytes());
-        r[24..28].copy_from_slice(&uid.to_ne_bytes());
-        r[40] = flag;
+        r[16..20].copy_from_slice(&bt.to_ne_bytes());
+        r[20..24].copy_from_slice(&uid.to_ne_bytes());
+        r[36] = flag;
         r
     }
 
     #[test]
-    fn acct_parse_and_detect() {
-        let mut buf = acct_wide("curl", 501, 1_750_000_000, 0);
-        buf.extend(acct_wide("sh", 0, 1_750_000_001, AFORK));
-        assert_eq!(detect_acct_layout(&buf), Some(AcctLayout::Wide));
-        let r = parse_acct(&buf, AcctLayout::Wide).unwrap();
+    fn acct_parse() {
+        let mut buf = acct_rec("curl", 501, 1_750_000_000, 0);
+        buf.extend(acct_rec("sh", 0, 1_750_000_001, AFORK));
+        let r = parse_acct(&buf).unwrap();
         assert_eq!((r.comm.as_str(), r.uid, r.btime), ("curl", 501, 1_750_000_000));
-        let r2 = parse_acct(&buf[48..], AcctLayout::Wide).unwrap();
+        assert!(acct_plausible(&r));
+        let r2 = parse_acct(&buf[ACCT_RECORD_SIZE..]).unwrap();
+        assert_eq!((r2.comm.as_str(), r2.uid, r2.btime), ("sh", 0, 1_750_000_001));
         assert_eq!(r2.flag & AFORK, AFORK);
-        assert_eq!(detect_acct_layout(&[0u8; 96]), None);
+        assert_eq!(parse_acct(&[0u8; ACCT_RECORD_SIZE]), None);
+        assert_eq!(parse_acct(&buf[..ACCT_RECORD_SIZE - 1]), None);
     }
 
     #[test]
