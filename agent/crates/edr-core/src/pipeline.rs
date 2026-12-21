@@ -100,7 +100,12 @@ impl Pipeline {
         self.stats.events_in.fetch_add(1, Ordering::Relaxed);
         ev.stamp_host(&self.host.agent_id, &self.host.hostname, &self.host.os);
         // Never report on ourselves (avoids feedback loops from our own I/O).
-        if ev.pid() == Some(self.self_pid) && !matches!(ev.class, EventClass::DetectionFinding | EventClass::ResponseAction) {
+        // Helper processes the agent starts itself (codesign, mdfind, nft, netsh, ...)
+        // are dropped too: their parent is the agent.
+        let own_helper = ev.process.as_ref().is_some_and(|p| p.ppid == self.self_pid && p.pid != 0);
+        if (ev.pid() == Some(self.self_pid) || own_helper)
+            && !matches!(ev.class, EventClass::DetectionFinding | EventClass::ResponseAction)
+        {
             return Vec::new();
         }
         self.table.enrich(&mut ev);
@@ -272,5 +277,18 @@ mod tests {
         ev.agent_status = Some(crate::event::AgentStatus { mode: "standard".into(), reason: "not entitled".into() });
         p.process(ev);
         assert_eq!(p.stats.sensor_mode(), "standard");
+    }
+
+    #[test]
+    fn own_helper_processes_are_dropped() {
+        let rec = Arc::new(Recorder::default());
+        let ex = Arc::new(ResponseExecutor::new(rec, std::env::temp_dir()));
+        let mut p = Pipeline::new(HostInfo::default(), Policy::default(), Arc::new(DetectionContent::default()), ex);
+        let mut helper = Event::new(EventClass::ProcessActivity, Activity::Launch);
+        helper.process = Some(Process { pid: 4242, ppid: std::process::id(), path: "/usr/bin/codesign".into(), start_ns: 1, ..Default::default() });
+        assert!(p.process(helper).is_empty());
+        let mut other = Event::new(EventClass::ProcessActivity, Activity::Launch);
+        other.process = Some(Process { pid: 4243, ppid: 1, path: "/bin/ls".into(), start_ns: 2, ..Default::default() });
+        assert_eq!(p.process(other).len(), 1);
     }
 }

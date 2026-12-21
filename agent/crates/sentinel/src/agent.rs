@@ -20,7 +20,10 @@ use edr_core::uploader::{Hooks, Uploader};
 use crate::config::Config;
 use crate::{platform, sysinfo};
 
-const EVENT_CHANNEL: usize = 65_536;
+/// Raw events between sensors and the pipeline. Slots are reserved up front
+/// (about 2.5 KiB each), so 4096 slots cost about 10 MiB. Sensors drop and
+/// count events when the pipeline falls this far behind.
+const EVENT_CHANNEL: usize = 4_096;
 
 pub fn load_local_rules(dir: &str) -> RuleSet {
     if dir.is_empty() {

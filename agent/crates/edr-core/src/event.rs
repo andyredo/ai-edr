@@ -737,3 +737,13 @@ mod tests {
         assert!(!line.contains("agent_status") && !line.contains("download_origin"));
     }
 }
+
+#[cfg(test)]
+mod size_tests {
+    /// Channels and queues hold events by value, so keep the struct small.
+    #[test]
+    fn event_struct_stays_small() {
+        let n = std::mem::size_of::<super::Event>();
+        assert!(n <= 4096, "Event grew to {n} bytes; box large optional fields");
+    }
+}
