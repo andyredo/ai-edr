@@ -3,7 +3,7 @@
 Scaffold for per-process network and DNS visibility with a drop capability. It works with both sensor
 modes (full ES and standard) and replaces the polling socket scan in standard mode while connected.
 
-**Status: not compiled.** The authoring machine had no Swift toolchain or macOS. API usage follows Apple's
+**Status: compiles (Swift 6.4, macOS 27.3 SDK), never signed, activated or run.** API usage follows Apple's
 documented NetworkExtension and SystemExtensions interfaces, but expect compile fixes and behavioural
 verification on a Mac before relying on it. The agent side (`crates/sensor-macos/src/netext.rs`) is type-checked.
 

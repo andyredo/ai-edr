@@ -34,13 +34,15 @@ final class DNSProxyProvider: NEDNSProxyProvider {
                 return
             }
             for (i, query) in datagrams.enumerated() {
-                self.handleQuery(flow, query: query, endpoint: endpoints[i], pid: pid, path: path)
+                // The macOS 12 API hands out NetworkExtension endpoints; DNS resolvers are always host + port.
+                guard let endpoint = endpoints[i] as? NWHostEndpoint else { continue }
+                self.handleQuery(flow, query: query, endpoint: endpoint, pid: pid, path: path)
             }
             self.pump(flow, pid: pid, path: path, upstreams: upstreams)
         }
     }
 
-    private func handleQuery(_ flow: NEAppProxyUDPFlow, query: Data, endpoint: NWEndpoint, pid: Int32, path: String) {
+    private func handleQuery(_ flow: NEAppProxyUDPFlow, query: Data, endpoint: NWHostEndpoint, pid: Int32, path: String) {
         let q = DNSPacket.parseQuestion(query)
         let name = q?.name ?? ""
         let blocked = Blocklist.shared.blocksHost(name)
@@ -49,8 +51,8 @@ final class DNSProxyProvider: NEDNSProxyProvider {
             if let nx = DNSPacket.nxdomain(for: query) { flow.writeDatagrams([nx], sentBy: [endpoint]) { _ in } }
             return
         }
-        guard case let .hostPort(host, port) = endpoint else { return }
-        let conn = NWConnection(host: host, port: port, using: .udp)
+        guard let port = Network.NWEndpoint.Port(endpoint.port) else { return }
+        let conn = NWConnection(host: Network.NWEndpoint.Host(endpoint.hostname), port: port, using: .udp)
         conn.stateUpdateHandler = { state in
             if case .ready = state {
                 conn.send(content: query, completion: .contentProcessed { _ in })

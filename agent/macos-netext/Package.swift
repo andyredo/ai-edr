@@ -6,7 +6,7 @@
 //                   configures the filter / DNS proxy when no MDM profile does it
 //
 // `build.sh` assembles and signs the bundles. SwiftPM alone only produces the two executables.
-// UNVERIFIED: this scaffold has not been compiled (no Swift toolchain on the authoring machine).
+// Compiles with Swift 6.4 / macOS 27.3 SDK. UNVERIFIED at runtime: never signed, activated or run.
 import PackageDescription
 
 let package = Package(

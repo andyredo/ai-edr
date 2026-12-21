@@ -38,7 +38,7 @@ final class FilterDataProvider: NEFilterDataProvider {
             "t": "flow",
             "pid": Int(pid),
             "path": ProcInfo.path(pid: pid),
-            "signing_id": flow.sourceAppSigningIdentifier ?? "",
+            "signing_id": ProcInfo.signingID(fromAuditToken: flow.sourceAppAuditToken),
             "proto": proto,
             "dir": flow.direction == .inbound ? "in" : "out",
             "dst_ip": ip,

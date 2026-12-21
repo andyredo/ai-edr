@@ -1,5 +1,6 @@
 import Foundation
 import Darwin
+import Security
 
 /// NDJSON link to the Sentinel agent over a root-only unix socket (the agent verifies the peer
 /// is uid 0 with getpeereid). Extension -> agent: flow and dns records. Agent -> extension:
@@ -90,5 +91,34 @@ enum ProcInfo {
         var buf = [CChar](repeating: 0, count: 4096)
         let n = proc_pidpath(pid, &buf, UInt32(buf.count))
         return n > 0 ? String(cString: buf) : ""
+    }
+
+    private static let signingLock = NSLock()
+    private static var signingCache: [Data: String] = [:]
+
+    /// Code signing identifier of the running process behind an audit token ("" when unsigned or
+    /// gone). NEFilterFlow has no such property on macOS. Cached per token (pid + pidversion).
+    static func signingID(fromAuditToken data: Data?) -> String {
+        guard let token = data, token.count >= 32 else { return "" }
+        signingLock.lock()
+        let hit = signingCache[token]
+        signingLock.unlock()
+        if let hit = hit { return hit }
+
+        var id = ""
+        var code: SecCode?
+        var staticCode: SecStaticCode?
+        var info: CFDictionary?
+        let attrs = [kSecGuestAttributeAudit: token] as CFDictionary
+        if SecCodeCopyGuestWithAttributes(nil, attrs, [], &code) == errSecSuccess, let code = code,
+           SecCodeCopyStaticCode(code, [], &staticCode) == errSecSuccess, let staticCode = staticCode,
+           SecCodeCopySigningInformation(staticCode, [], &info) == errSecSuccess {
+            id = (info as? [String: Any])?[kSecCodeInfoIdentifier as String] as? String ?? ""
+        }
+        signingLock.lock()
+        if signingCache.count > 4096 { signingCache.removeAll() }
+        signingCache[token] = id
+        signingLock.unlock()
+        return id
     }
 }
