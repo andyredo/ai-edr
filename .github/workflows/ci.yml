@@ -8,7 +8,14 @@ jobs:
     runs-on: ${{ matrix.os }}
     defaults: { run: { working-directory: agent } }
     steps:
-      - uses: actions/checkout@v4
+      - name: checkout (sha256 repository; actions/checkout cannot fetch sha256 objects)
+        shell: bash
+        working-directory: .
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          git fetch -q --depth=1 origin "${{ github.ref }}"
+          git checkout -q FETCH_HEAD
       - uses: dtolnay/rust-toolchain@stable
         with: { components: clippy }
       - run: cargo clippy --all-targets -- -D warnings
@@ -18,7 +25,14 @@ jobs:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: server } }
     steps:
-      - uses: actions/checkout@v4
+      - name: checkout (sha256 repository; actions/checkout cannot fetch sha256 objects)
+        shell: bash
+        working-directory: .
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          git fetch -q --depth=1 origin "${{ github.ref }}"
+          git checkout -q FETCH_HEAD
       - uses: actions/setup-go@v5
         with: { go-version: '1.24' }
       - run: go vet ./...
@@ -26,7 +40,14 @@ jobs:
   rules:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: checkout (sha256 repository; actions/checkout cannot fetch sha256 objects)
+        shell: bash
+        working-directory: .
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          git fetch -q --depth=1 origin "${{ github.ref }}"
+          git checkout -q FETCH_HEAD
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: pip install pyyaml yara-python
