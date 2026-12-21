@@ -1,0 +1,26 @@
+[package]
+name = "sensor-macos"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "macOS telemetry sensor (Endpoint Security framework) and responder for the Sentinel EDR agent"
+publish = false
+
+# Everything is behind #![cfg(any(target_os = "macos", test))] in lib.rs: on other targets the crate is
+# empty (portable logic is only compiled for `cargo test`).
+
+[dependencies]
+edr-core.workspace = true
+anyhow.workspace = true
+crossbeam-channel.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+hex.workspace = true
+log.workspace = true
+chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
+uuid.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+libc.workspace = true
+block2 = "0.6"

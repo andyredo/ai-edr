@@ -1,0 +1,32 @@
+[package]
+name = "sensor-windows"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Windows telemetry sensor (ETW) and responder for the Sentinel EDR agent"
+publish = false
+
+# Everything is behind #![cfg(any(windows, test))] in lib.rs: on non-Windows targets the crate is empty
+# (portable logic is only compiled for `cargo test` so it can be unit tested on any host).
+
+[dependencies]
+edr-core.workspace = true
+anyhow.workspace = true
+crossbeam-channel.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+hex.workspace = true
+log.workspace = true
+chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
+uuid.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+ferrisetw = "1.2"
+windows = { version = "0.57", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_Threading",
+] }

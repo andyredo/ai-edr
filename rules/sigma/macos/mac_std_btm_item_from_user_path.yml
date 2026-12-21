@@ -1,0 +1,12 @@
+title: Background Task Management Item Launching From a User Writable Path
+id: 91e1ac1f-08f3-5df8-8254-4dfba8a6bb12
+status: experimental
+description: "Standard mode: `sfltool dumpbtm` shows a login or background item whose executable is in a temporary, shared or download location."
+level: medium
+tags: [attack.persistence, attack.t1543.001]
+logsource: {category: registry_set, product: macos}
+detection:
+  btm:
+    TargetObject|startswith: 'BTM/'
+    registry.data|contains: ['exec=/tmp/', 'exec=/private/tmp/', 'exec=/private/var/tmp/', 'exec=/Users/Shared/', '/Downloads/']
+  condition: btm

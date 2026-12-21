@@ -1,0 +1,14 @@
+title: Python or Perl Reverse Shell Script
+id: 7b1a6112-3251-5a97-9c88-1dfa3afde82f
+status: stable
+description: Script content that connects a socket and duplicates it onto stdio or spawns a PTY shell.
+level: high
+tags: [attack.execution, attack.t1059.006, attack.t1059.004]
+logsource: {category: script}
+detection:
+  sock:
+    ScriptBlockText|contains: ['socket.socket', 'use Socket', 'fsockopen']
+  dup:
+    ScriptBlockText|contains: ['os.dup2', 'pty.spawn', 'subprocess.call(["/bin/sh"', "subprocess.call(['/bin/sh'", 'open(STDIN', '/bin/sh -i']
+  condition: sock and dup
+response: {action: kill_process, min_mode: prevent}

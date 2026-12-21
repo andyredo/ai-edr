@@ -1,0 +1,5 @@
+#!/bin/sh
+# Wrapper: native messaging manifests cannot carry arguments. Browsers append the caller origin
+# (and on some versions extra flags) as arguments; ignore them.
+# macOS: install at /Library/Sentinel/sentinel-native-host and point the manifest "path" there.
+exec /usr/local/bin/sentinel native-host

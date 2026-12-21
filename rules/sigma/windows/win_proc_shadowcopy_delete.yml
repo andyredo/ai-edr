@@ -1,0 +1,18 @@
+title: Volume Shadow Copy Deletion
+id: d8c52a75-a879-50de-9bf5-c3e214969392
+status: stable
+description: Deleting shadow copies or disabling recovery, a ransomware precursor.
+level: critical
+tags: [attack.impact, attack.t1490]
+logsource: {category: process_creation, product: windows}
+detection:
+  vss:
+    CommandLine|contains|all: ['vssadmin', 'delete', 'shadows']
+  wmic:
+    CommandLine|contains|all: ['wmic', 'shadowcopy', 'delete']
+  bcd:
+    CommandLine|contains|all: ['bcdedit', 'recoveryenabled', 'no']
+  wbadmin:
+    CommandLine|contains|all: ['wbadmin', 'delete', 'catalog']
+  condition: 1 of them
+response: {action: kill_process, min_mode: prevent}

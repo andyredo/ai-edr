@@ -1,0 +1,13 @@
+title: Cron Persistence Written by Process Running from Temp
+id: 6bea0dc9-b1b1-5c71-ab24-9a3b111e24c7
+status: experimental
+description: A process executing from /tmp, /dev/shm or /var/tmp writes a cron job.
+level: high
+tags: [attack.persistence, attack.t1053.003]
+logsource: {category: file_event, product: linux}
+detection:
+  cron:
+    TargetFilename|startswith: ['/etc/cron', '/var/spool/cron']
+  tmp:
+    Image|startswith: ['/tmp/', '/dev/shm/', '/var/tmp/']
+  condition: cron and tmp

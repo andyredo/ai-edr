@@ -1,0 +1,27 @@
+[package]
+name = "edr-core"
+description = "OS-independent core of the Sentinel endpoint agent: event model, process table, Sigma engine, IOC matching, queue, transport"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+thiserror.workspace = true
+log.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+serde_norway.workspace = true
+regex.workspace = true
+crossbeam-channel.workspace = true
+uuid.workspace = true
+time.workspace = true
+sha2.workspace = true
+hex.workspace = true
+base64.workspace = true
+zstd.workspace = true
+ed25519-dalek.workspace = true
+getrandom.workspace = true
+ureq.workspace = true
+rustls.workspace = true
+webpki-roots.workspace = true

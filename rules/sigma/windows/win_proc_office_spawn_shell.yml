@@ -1,0 +1,14 @@
+title: Office Application Spawning Shell or Script Host
+id: 5fe43632-9a90-5d7a-ae1d-c94f00f022f8
+status: stable
+description: Microsoft Office process starting a command interpreter or script host, typical of malicious macro execution.
+level: high
+tags: [attack.execution, attack.t1204.002, attack.t1059]
+logsource: {category: process_creation, product: windows}
+detection:
+  parent:
+    ParentImage|endswith: ['\winword.exe', '\excel.exe', '\powerpnt.exe', '\outlook.exe', '\msaccess.exe', '\mspub.exe']
+  child:
+    Image|endswith: ['\cmd.exe', '\powershell.exe', '\pwsh.exe', '\wscript.exe', '\cscript.exe', '\mshta.exe', '\regsvr32.exe', '\rundll32.exe', '\certutil.exe', '\bitsadmin.exe']
+  condition: parent and child
+response: {action: kill_process, min_mode: prevent}

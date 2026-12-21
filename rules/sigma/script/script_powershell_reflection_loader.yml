@@ -1,0 +1,13 @@
+title: PowerShell In-Memory Assembly Loading and Shellcode Primitives
+id: 8531b8af-a046-5ade-a74b-1a77ad717c2f
+status: experimental
+description: ScriptBlock using reflective assembly load or VirtualAlloc/CreateThread shellcode runners.
+level: high
+tags: [attack.defense_evasion, attack.t1620, attack.execution, attack.t1055]
+logsource: {category: script, product: windows}
+detection:
+  refl:
+    ScriptBlockText|contains: ['[System.Reflection.Assembly]::Load', 'Reflection.Assembly]::Load(']
+  shell:
+    ScriptBlockText|contains|all: ['VirtualAlloc', 'CreateThread']
+  condition: refl or shell

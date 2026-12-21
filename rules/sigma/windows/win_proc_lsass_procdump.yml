@@ -1,0 +1,17 @@
+title: LSASS Memory Dump via ProcDump or comsvcs MiniDump
+id: 208892d7-cbbc-5850-89d4-fda05cf7c560
+status: stable
+description: Credential dumping of lsass.exe using procdump, comsvcs.dll MiniDump, or taskmgr-like tools.
+level: critical
+tags: [attack.credential_access, attack.t1003.001]
+logsource: {category: process_creation, product: windows}
+detection:
+  procdump:
+    CommandLine|contains|all: ['lsass', '-ma']
+  comsvcs:
+    CommandLine|contains|all: ['comsvcs', 'minidump']
+  generic:
+    Image|endswith: ['\procdump.exe', '\procdump64.exe']
+    CommandLine|contains: 'lsass'
+  condition: 1 of them
+response: {action: kill_process, min_mode: prevent}

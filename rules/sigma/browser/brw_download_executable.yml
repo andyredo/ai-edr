@@ -1,0 +1,13 @@
+title: Executable or Script Downloaded in Browser
+id: 454fd084-2f24-5d4d-814e-4fc2f42b465b
+status: experimental
+description: Browser download of an executable, installer or script. The server correlates this with first-seen domain data to raise severity.
+level: medium
+tags: [attack.initial_access, attack.t1189, attack.execution, attack.t1204.002]
+logsource: {category: browser}
+detection:
+  dl:
+    activity: download
+  ext:
+    file.path|endswith: ['.exe', '.msi', '.scr', '.bat', '.cmd', '.ps1', '.vbs', '.js', '.jar', '.dmg', '.pkg', '.sh', '.appimage', '.iso', '.lnk']
+  condition: dl and ext

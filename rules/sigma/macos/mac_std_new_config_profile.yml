@@ -1,0 +1,11 @@
+title: New Configuration Profile Installed
+id: b4dc9db1-a16c-5886-a604-0ff003f32e45
+status: experimental
+description: "Standard mode: `profiles -C` lists a configuration profile that was not present at the previous scan. Profiles can install certificates, proxies and PPPC grants."
+level: medium
+tags: [attack.defense_evasion, attack.persistence, attack.t1176]
+logsource: {category: registry_set, product: macos}
+detection:
+  profile:
+    TargetObject|startswith: 'ConfigurationProfile/'
+  condition: profile

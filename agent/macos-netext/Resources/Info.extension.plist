@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleIdentifier</key><string>com.sentinel.agent.networkextension</string>
+  <key>CFBundleName</key><string>SentinelNetExt</string>
+  <key>CFBundleDisplayName</key><string>Sentinel Network Sensor</string>
+  <key>CFBundleExecutable</key><string>SentinelNetExt</string>
+  <key>CFBundlePackageType</key><string>SYSX</string>
+  <key>CFBundleShortVersionString</key><string>@VERSION@</string>
+  <key>CFBundleVersion</key><string>@VERSION@</string>
+  <key>LSMinimumSystemVersion</key><string>12.0</string>
+  <key>NSSystemExtensionUsageDescription</key>
+  <string>Sentinel monitors network connections and DNS queries for threat detection on this managed device.</string>
+  <key>NetworkExtension</key>
+  <dict>
+    <key>NEMachServiceName</key><string>@TEAM_ID@.com.sentinel.agent.networkextension</string>
+    <key>NEProviderClasses</key>
+    <dict>
+      <key>com.apple.networkextension.filter-data</key><string>SentinelNetExt.FilterDataProvider</string>
+      <key>com.apple.networkextension.dns-proxy</key><string>SentinelNetExt.DNSProxyProvider</string>
+    </dict>
+  </dict>
+</dict>
+</plist>

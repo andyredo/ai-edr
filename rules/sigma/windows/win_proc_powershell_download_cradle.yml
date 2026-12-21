@@ -1,0 +1,16 @@
+title: PowerShell Download Cradle
+id: 79deb8b2-279c-53af-8364-27ca712d824a
+status: stable
+description: PowerShell command line that downloads and executes remote content (IEX with Net.WebClient / Invoke-WebRequest).
+level: high
+tags: [attack.execution, attack.t1059.001, attack.command_and_control, attack.t1105]
+logsource: {category: process_creation, product: windows}
+detection:
+  img:
+    Image|endswith: ['\powershell.exe', '\pwsh.exe']
+  exec:
+    CommandLine|contains: ['iex', 'invoke-expression']
+  fetch:
+    CommandLine|contains: ['net.webclient', 'downloadstring', 'invoke-webrequest', 'iwr ', 'invoke-restmethod', 'start-bitstransfer']
+  condition: img and exec and fetch
+response: {action: kill_process, min_mode: prevent}

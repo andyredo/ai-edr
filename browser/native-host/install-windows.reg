@@ -1,0 +1,11 @@
+Windows Registry Editor Version 5.00
+
+; Replace C:\\Program Files\\Sentinel with the real install dir. Manifests must exist at those paths.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Google\Chrome\NativeMessagingHosts\com.sentinel.browser]
+@="C:\\Program Files\\Sentinel\\native-host\\com.sentinel.browser.chrome.json"
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Edge\NativeMessagingHosts\com.sentinel.browser]
+@="C:\\Program Files\\Sentinel\\native-host\\com.sentinel.browser.chrome.json"
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Mozilla\NativeMessagingHosts\com.sentinel.browser]
+@="C:\\Program Files\\Sentinel\\native-host\\com.sentinel.browser.firefox.json"

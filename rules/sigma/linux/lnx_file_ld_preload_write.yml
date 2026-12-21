@@ -1,0 +1,11 @@
+title: Write to /etc/ld.so.preload
+id: 4e9aa28a-d1ce-57bd-8e2a-8a75e3d8dd74
+status: stable
+description: Modification of the global preload file, used by userland rootkits.
+level: critical
+tags: [attack.defense_evasion, attack.persistence, attack.t1574.006]
+logsource: {category: file_event, product: linux}
+detection:
+  sel:
+    TargetFilename: '/etc/ld.so.preload'
+  condition: sel

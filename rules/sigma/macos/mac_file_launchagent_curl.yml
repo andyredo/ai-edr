@@ -1,0 +1,14 @@
+title: LaunchAgent or LaunchDaemon Created by curl, shell or script
+id: 526900a0-be5b-55d3-91a2-2818f57e857a
+status: experimental
+description: LaunchAgent/Daemon plist written by a download tool or interpreter, a common persistence path.
+level: high
+tags: [attack.persistence, attack.t1543.001, attack.t1543.004]
+logsource: {category: file_event, product: macos}
+detection:
+  plist:
+    TargetFilename|contains: ['/Library/LaunchAgents/', '/Library/LaunchDaemons/']
+    TargetFilename|endswith: '.plist'
+  writer:
+    Image|endswith: ['/curl', '/bash', '/sh', '/zsh', '/osascript', '/python3', '/perl']
+  condition: plist and writer

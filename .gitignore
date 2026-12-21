@@ -1,0 +1,9 @@
+/agent/target/
+/server/edr-server
+/server/data/
+*.db
+*.db-journal
+rules.key
+*.key
+.DS_Store
+/agent/macos-netext/.build/

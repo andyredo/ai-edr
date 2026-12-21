@@ -1,0 +1,18 @@
+title: Linux Reverse Shell Command Line
+id: b7c54fea-db10-5c00-8560-0ebdea7ec0ad
+status: stable
+description: Common reverse shell one-liners (bash /dev/tcp, nc -e, socat exec, python pty).
+level: critical
+tags: [attack.execution, attack.t1059.004, attack.command_and_control, attack.t1071]
+logsource: {category: process_creation, product: linux}
+detection:
+  bash:
+    CommandLine|contains: ['bash -i >& /dev/tcp/', 'sh -i >& /dev/tcp/', '/dev/tcp/', '0>&1']
+  nc:
+    CommandLine|contains: ['nc -e', 'ncat -e', 'nc.traditional -e', 'netcat -e', 'mkfifo /tmp']
+  socat:
+    CommandLine|contains|all: ['socat', 'exec:']
+  py:
+    CommandLine|contains|all: ['pty.spawn', 'socket']
+  condition: 1 of them
+response: {action: kill_process, min_mode: prevent}

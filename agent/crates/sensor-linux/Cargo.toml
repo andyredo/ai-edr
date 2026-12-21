@@ -1,0 +1,25 @@
+[package]
+name = "sensor-linux"
+description = "Linux telemetry and response for Sentinel: netlink proc connector, /proc enrichment, fanotify, nftables isolation"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+default = []
+# Phase 2: aya-based eBPF sensor (see EBPF.md). The feature currently only
+# compiles a stub so the build matrix can already exercise it.
+ebpf = []
+
+[dependencies]
+edr-core.workspace = true
+anyhow.workspace = true
+log.workspace = true
+crossbeam-channel.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+hex.workspace = true
+time.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc.workspace = true

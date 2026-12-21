@@ -1,0 +1,13 @@
+title: LaunchAgent or LaunchDaemon Runs a Program From a Temporary or Download Location
+id: 8a68a5d7-ef93-55c8-bfc3-8de1581caa20
+status: experimental
+description: "Standard mode: the launchd scanner parsed the plist ProgramArguments (key launchd/<plist path>) and the program lives in a world-writable or download location."
+level: high
+tags: [attack.persistence, attack.t1543.001, attack.t1543.004]
+logsource: {category: registry_set, product: macos}
+detection:
+  item:
+    TargetObject|startswith: 'launchd/'
+    TargetObject|contains: ['/LaunchAgents/', '/LaunchDaemons/']
+    registry.data|contains: ['/tmp/', '/private/tmp/', '/private/var/tmp/', '/Downloads/', '/Users/Shared/']
+  condition: item

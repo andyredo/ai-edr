@@ -1,0 +1,52 @@
+# ai-edr control plane + ClickHouse.
+#   cp deploy/config.example.yaml deploy/config.yaml   # then edit
+#   export EDR_ADMIN_API_KEY=$(openssl rand -hex 24)
+#   docker compose -f deploy/docker-compose.yml up -d --build
+#   docker compose -f deploy/docker-compose.yml run --rm edr-server keygen -config /etc/edr/config.yaml
+#   docker compose -f deploy/docker-compose.yml run --rm edr-server token create -config /etc/edr/config.yaml
+services:
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.8
+    restart: unless-stopped
+    environment:
+      CLICKHOUSE_USER: edr
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?set CLICKHOUSE_PASSWORD}
+      CLICKHOUSE_DB: edr
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "0"
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+      - ./clickhouse/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    ulimits:
+      nofile: { soft: 262144, hard: 262144 }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8123/ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    # not published: only the edr-server talks to it
+
+  edr-server:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      clickhouse: { condition: service_healthy }
+    environment:
+      EDR_SINK_TYPE: clickhouse
+      EDR_SINK_CLICKHOUSE_DSN: clickhouse://edr:${CLICKHOUSE_PASSWORD}@clickhouse:9000/edr
+      EDR_ADMIN_API_KEY: ${EDR_ADMIN_API_KEY:?set EDR_ADMIN_API_KEY}
+      EDR_PUBLIC_URL: ${EDR_PUBLIC_URL:-https://localhost:8443}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    volumes:
+      - edr-data:/data
+      - ./config.yaml:/etc/edr/config.yaml:ro
+    ports:
+      - "8443:8443"          # agents (mTLS) and, by default, the console
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+
+volumes:
+  clickhouse-data:
+  edr-data:

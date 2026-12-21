@@ -1,0 +1,13 @@
+title: DNS Query from LOLBin to Dynamic DNS or Paste Service
+id: ef359003-4b84-55f3-bf8e-2b2dae7bf7f0
+status: experimental
+description: Living-off-the-land binaries resolving paste sites or dynamic DNS domains.
+level: medium
+tags: [attack.command_and_control, attack.t1105, attack.t1102]
+logsource: {category: dns_query, product: windows}
+detection:
+  proc:
+    Image|endswith: ['\certutil.exe', '\mshta.exe', '\regsvr32.exe', '\rundll32.exe', '\bitsadmin.exe', '\msiexec.exe']
+  dom:
+    QueryName|endswith: ['.duckdns.org', '.ddns.net', '.no-ip.org', 'pastebin.com', 'paste.ee', 'transfer.sh', 'ngrok.io', 'trycloudflare.com']
+  condition: proc and dom

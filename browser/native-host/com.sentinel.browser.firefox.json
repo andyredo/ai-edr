@@ -1,0 +1,7 @@
+{
+  "name": "com.sentinel.browser",
+  "description": "Sentinel EDR browser sensor bridge",
+  "path": "/usr/local/libexec/sentinel/sentinel-native-host",
+  "type": "stdio",
+  "allowed_extensions": ["sentinel-browser@sentinel.local"]
+}

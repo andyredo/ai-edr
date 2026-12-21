@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Sentinel EDR: privacy (PPPC), system extension, background item and notification policy for macOS.
+
+  TEMPLATE. Before deploying through MDM replace every PLACEHOLDER:
+    TEAMID           10-character Apple Developer Team ID that signs the agent
+    com.sentinel.agent   agent bundle / signing identifier (codesign -dv shows "Identifier=")
+    /usr/local/bin/sentinel  path of the installed agent binary (see CodeRequirement note below)
+    all UUIDs        generate fresh ones with uuidgen
+  The profile must be delivered by an MDM (user-approved MDM enrollment or ADE/supervised). A
+  hand-installed profile cannot grant Full Disk Access.
+
+  CodeRequirement: get it from the signed binary:
+    codesign -d -r- /usr/local/bin/sentinel
+  and paste the text after "designated => ". Using a requirement (not just a path) stops a
+  replaced binary from inheriting Full Disk Access.
+-->
+<plist version="1.0">
+<dict>
+  <key>PayloadType</key>
+  <string>Configuration</string>
+  <key>PayloadVersion</key>
+  <integer>1</integer>
+  <key>PayloadIdentifier</key>
+  <string>com.sentinel.agent.profile</string>
+  <key>PayloadUUID</key>
+  <string>5B0C7A52-0A0F-4C6E-9B7C-2B1D6A8F0001</string>
+  <key>PayloadDisplayName</key>
+  <string>Sentinel Endpoint Agent</string>
+  <key>PayloadDescription</key>
+  <string>Grants the Sentinel endpoint agent the permissions it needs to run silently.</string>
+  <key>PayloadOrganization</key>
+  <string>Your Organization</string>
+  <key>PayloadScope</key>
+  <string>System</string>
+  <key>PayloadRemovalDisallowed</key>
+  <true/>
+  <key>PayloadContent</key>
+  <array>
+
+    <!-- 1. Privacy Preferences Policy Control: Full Disk Access. Required in BOTH modes: Endpoint Security needs it
+         (ERR_NOT_PERMITTED otherwise); standard mode needs it to read TCC.db, `sfltool dumpbtm`, other users'
+         homes, and to plant ransomware decoys in Documents and Desktop. -->
+    <dict>
+      <key>PayloadType</key>
+      <string>com.apple.TCC.configuration-profile-policy</string>
+      <key>PayloadVersion</key>
+      <integer>1</integer>
+      <key>PayloadIdentifier</key>
+      <string>com.sentinel.agent.profile.pppc</string>
+      <key>PayloadUUID</key>
+      <string>5B0C7A52-0A0F-4C6E-9B7C-2B1D6A8F0002</string>
+      <key>PayloadDisplayName</key>
+      <string>Sentinel Full Disk Access</string>
+      <key>Services</key>
+      <dict>
+        <key>SystemPolicyAllFiles</key>
+        <array>
+          <dict>
+            <key>Identifier</key>
+            <string>/usr/local/bin/sentinel</string>
+            <key>IdentifierType</key>
+            <string>path</string>
+            <key>CodeRequirement</key>
+            <string>identifier "com.sentinel.agent" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] /* exists */ and certificate leaf[field.1.2.840.113635.100.6.1.13] /* exists */ and certificate leaf[subject.OU] = "TEAMID"</string>
+            <key>Authorization</key>
+            <string>Allow</string>
+            <key>Comment</key>
+            <string>File telemetry, TCC/BTM scanners, decoys; Endpoint Security client in full mode</string>
+          </dict>
+        </array>
+      </dict>
+    </dict>
+
+    <!-- 2. System extension allow-list (phase 2: ES / Network Extension delivered as a system extension) -->
+    <dict>
+      <key>PayloadType</key>
+      <string>com.apple.system-extension-policy</string>
+      <key>PayloadVersion</key>
+      <integer>1</integer>
+      <key>PayloadIdentifier</key>
+      <string>com.sentinel.agent.profile.sysext</string>
+      <key>PayloadUUID</key>
+      <string>5B0C7A52-0A0F-4C6E-9B7C-2B1D6A8F0003</string>
+      <key>PayloadDisplayName</key>
+      <string>Sentinel System Extensions</string>
+      <key>AllowUserOverrides</key>
+      <false/>
+      <key>AllowedTeamIdentifiers</key>
+      <array>
+        <string>TEAMID</string>
+      </array>
+      <key>AllowedSystemExtensions</key>
+      <dict>
+        <key>TEAMID</key>
+        <array>
+          <string>com.sentinel.agent.endpointsecurity</string>
+          <string>com.sentinel.agent.networkextension</string>
+        </array>
+      </dict>
+      <key>AllowedSystemExtensionTypes</key>
+      <dict>
+        <key>TEAMID</key>
+        <array>
+          <string>EndpointSecurityExtension</string>
+          <string>NetworkExtension</string>
+        </array>
+      </dict>
+      <key>NonRemovableSystemExtensions</key>
+      <dict>
+        <key>TEAMID</key>
+        <array>
+          <string>com.sentinel.agent.endpointsecurity</string>
+        </array>
+      </dict>
+    </dict>
+
+    <!-- 3. Network Extension (both modes; agent/macos-netext). PluginBundleID is the CONTAINER APP
+         (com.sentinel.agent, Sentinel.app); the provider is the embedded system extension. -->
+    <dict>
+      <key>PayloadType</key>
+      <string>com.apple.webcontent-filter</string>
+      <key>PayloadVersion</key>
+      <integer>1</integer>
+      <key>PayloadIdentifier</key>
+      <string>com.sentinel.agent.profile.contentfilter</string>
+      <key>PayloadUUID</key>
+      <string>5B0C7A52-0A0F-4C6E-9B7C-2B1D6A8F0004</string>
+      <key>PayloadDisplayName</key>
+      <string>Sentinel Network Filter</string>
+      <key>FilterType</key>
+      <string>Plugin</string>
+      <key>FilterGrade</key>
+      <string>firewall</string>
+      <key>FilterName</key>
+      <string>Sentinel Network Sensor</string>
+      <key>PluginBundleID</key>
+      <string>com.sentinel.agent</string>
+      <key>FilterSockets</key>
+      <true/>
+      <key>FilterPackets</key>
+      <false/>
+      <key>FilterDataProviderBundleIdentifier</key>
+      <string>com.sentinel.agent.networkextension</string>
+      <key>FilterDataProviderDesignatedRequirement</key>
+      <string>identifier "com.sentinel.agent.networkextension" and anchor apple generic and certificate leaf[subject.OU] = "TEAMID"</string>
+      <key>UserDefinedName</key>
+      <string>Sentinel Network Sensor</string>
+    </dict>
+
+    <!-- 3b. DNS proxy provider in the same extension. Key names follow Apple's com.apple.dnsProxy.managed
+         payload; verify against the current Device Management profile reference before rollout. -->
+    <dict>
+      <key>PayloadType</key>
+      <string>com.apple.dnsProxy.managed</string>
+      <key>PayloadVersion</key>
+      <integer>1</integer>
+      <key>PayloadIdentifier</key>
+      <string>com.sentinel.agent.profile.dnsproxy</string>
+      <key>PayloadUUID</key>
+      <string>5B0C7A52-0A0F-4C6E-9B7C-2B1D6A8F0007</string>
+      <key>PayloadDisplayName</key>
+      <string>Sentinel DNS Sensor</string>
+      <key>AppBundleIdentifier</key>
+      <string>com.sentinel.agent</string>
+      <key>ProviderBundleIdentifier</key>
+      <string>com.sentinel.agent.networkextension</string>
+    </dict>
+
+    <!-- 4. Background items (macOS 13+): approve the LaunchDaemon so no "Background Items Added" banner appears -->
+    <dict>
+      <key>PayloadType</key>
+      <string>com.apple.servicemanagement</string>
+      <key>PayloadVersion</key>
+      <integer>1</integer>
+      <key>PayloadIdentifier</key>
+      <string>com.sentinel.agent.profile.servicemanagement</string>
+      <key>PayloadUUID</key>
+      <string>5B0C7A52-0A0F-4C6E-9B7C-2B1D6A8F0005</string>
+      <key>PayloadDisplayName</key>
+      <string>Sentinel Background Items</string>
+      <key>Rules</key>
+      <array>
+        <dict>
+          <key>RuleType</key>
+          <string>TeamIdentifier</string>
+          <key>RuleValue</key>
+          <string>TEAMID</string>
+          <key>Comment</key>
+          <string>Sentinel Endpoint Agent</string>
+        </dict>
+      </array>
+    </dict>
+
+    <!-- 5. Notification suppression for the agent's helper app, if one is bundled -->
+    <dict>
+      <key>PayloadType</key>
+      <string>com.apple.notificationsettings</string>
+      <key>PayloadVersion</key>
+      <integer>1</integer>
+      <key>PayloadIdentifier</key>
+      <string>com.sentinel.agent.profile.notifications</string>
+      <key>PayloadUUID</key>
+      <string>5B0C7A52-0A0F-4C6E-9B7C-2B1D6A8F0006</string>
+      <key>PayloadDisplayName</key>
+      <string>Sentinel Notifications</string>
+      <key>NotificationSettings</key>
+      <array>
+        <dict>
+          <key>BundleIdentifier</key>
+          <string>com.sentinel.agent</string>
+          <key>NotificationsEnabled</key>
+          <false/>
+          <key>ShowInLockScreen</key>
+          <false/>
+          <key>ShowInNotificationCenter</key>
+          <false/>
+          <key>SoundsEnabled</key>
+          <false/>
+          <key>BadgesEnabled</key>
+          <false/>
+          <key>CriticalAlertEnabled</key>
+          <false/>
+        </dict>
+      </array>
+    </dict>
+
+  </array>
+</dict>
+</plist>

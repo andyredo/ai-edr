@@ -1,0 +1,86 @@
+# Sentinel EDR agent (Linux). Install the binary as /usr/bin/sentinel, the
+# config as /etc/sentinel/config.json and the rule-signing public key as
+# /etc/sentinel/rules.pub, enroll once (`sentinel enroll --server URL --token T`),
+# then `systemctl enable --now sentinel`.
+[Unit]
+Description=Sentinel EDR agent
+Documentation=file:///usr/share/doc/sentinel/README.md
+After=network-online.target
+Wants=network-online.target
+# Never give up restarting an EDR agent.
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/sentinel run --config /etc/sentinel/config.json
+Restart=always
+RestartSec=5
+# SIGTERM -> graceful stop (queue flushed); hard kill after 20 s.
+KillMode=mixed
+TimeoutStopSec=20
+
+# Keep the agent alive under memory pressure and keep it cheap.
+OOMScoreAdjust=-900
+Nice=5
+CPUQuota=25%
+MemoryHigh=192M
+MemoryMax=256M
+TasksMax=64
+
+# Directories (created by systemd with the right owner and mode).
+StateDirectory=sentinel
+StateDirectoryMode=0700
+LogsDirectory=sentinel
+LogsDirectoryMode=0750
+RuntimeDirectory=sentinel
+RuntimeDirectoryMode=0755
+ConfigurationDirectory=sentinel
+
+# --- Capabilities --------------------------------------------------------
+# Runs as root but only with what the sensors and responder need:
+#   CAP_NET_ADMIN        netlink proc connector, nftables isolation
+#   CAP_SYS_ADMIN        fanotify (FAN_MARK_FILESYSTEM, open_by_handle_at)
+#   CAP_DAC_READ_SEARCH  read /proc/<pid>/exe, hash any executable, open_by_handle_at
+#   CAP_SYS_PTRACE       read /proc/<pid>/{exe,fd,environ} of other users
+#   CAP_KILL             kill_process
+#   CAP_DAC_OVERRIDE, CAP_FOWNER, CAP_CHOWN   quarantine (move + chmod 000 any file)
+#   CAP_SYS_RESOURCE     raise fanotify / socket buffer limits
+#   CAP_BPF, CAP_PERFMON (eBPF sensor, `ebpf` feature, phase 2)
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_SYS_ADMIN CAP_DAC_READ_SEARCH CAP_SYS_PTRACE CAP_KILL CAP_DAC_OVERRIDE CAP_FOWNER CAP_CHOWN CAP_SYS_RESOURCE CAP_BPF CAP_PERFMON
+AmbientCapabilities=
+
+# NoNewPrivileges only stops gaining privileges via setuid/file caps on exec.
+# The agent is root and keeps its bounded capabilities, so kill_process,
+# nft and fanotify still work; it also stops a compromised child of the
+# agent (e.g. the `nft` helper) from escalating.
+NoNewPrivileges=yes
+
+# --- Sandboxing ----------------------------------------------------------
+# The whole filesystem is read-only to the agent except the paths below.
+ProtectSystem=strict
+# Own state, logs, socket:
+ReadWritePaths=/var/lib/sentinel /var/log/sentinel /run/sentinel
+# Quarantine has to move files out of where malware is usually dropped. Add
+# more paths here if you want quarantine to work elsewhere (files under
+# /usr, /etc, /opt stay read-only to the agent with this unit, so automatic
+# quarantine there fails closed and is reported as a failed response).
+ReadWritePaths=-/home -/root -/tmp -/var/tmp -/dev/shm -/srv
+# Must see the real /home, /tmp and every process: do not enable
+# ProtectHome, PrivateTmp, ProtectProc=invisible or PrivateDevices.
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictNamespaces=yes
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
